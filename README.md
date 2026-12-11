@@ -10,9 +10,9 @@ Requisito: JDK 21 ou superior.
 
 | Ação | Linux/macOS | Windows |
 |---|---|---|
-| Compilar | `./compilar.sh` | `compilar.bat` |
-| Executar | `./executar.sh` | `executar.bat` |
-| Rodar os testes | `./testar.sh` | `testar.bat` |
+| Compilar | `./build.sh` | `build.bat` |
+| Executar | `./run.sh` | `run.bat` |
+| Rodar os testes | `./test.sh` | `test.bat` |
 
 Na apresentação, a opção **11 – Carregar dados de exemplo** preenche a lista com 10 produtos, alguns já comprados total ou parcialmente.
 
@@ -35,7 +35,7 @@ Na apresentação, a opção **11 – Carregar dados de exemplo** preenche a lis
 
 Todas as estruturas foram implementadas pela equipe no pacote `listacompras.estruturas`. Não usamos vetores, matrizes nem coleções prontas do Java (`ArrayList`, `HashMap`, `TreeMap`...).
 
-### 1. Árvore AVL (`ArvoreAVL`) — índice principal dos produtos
+### 1. Árvore AVL (`AvlTree`) — índice principal dos produtos
 
 É uma árvore binária de busca autobalanceada. A chave é o nome normalizado do produto (sem acentos, em minúsculas e sem espaços repetidos), e o valor é o registro do produto.
 
@@ -47,7 +47,7 @@ Todas as estruturas foram implementadas pela equipe no pacote `listacompras.estr
 - **Busca por início do nome.** Em uma árvore de busca, as chaves que começam com o mesmo prefixo ficam agrupadas. O percurso por prefixo descarta as subárvores que não podem conter o prefixo, custando O(log n + k), onde k é a quantidade de resultados.
 - **Balanceamento garantido.** Uma árvore binária de busca comum se degenera em lista quando os nomes são cadastrados em ordem alfabética, e as operações passam a custar O(n). A AVL faz rotações (simples e duplas) a cada inserção e remoção, mantendo a altura em O(log n). Nos testes, 1023 chaves inseridas em ordem crescente resultam em altura 10, que é o mínimo possível.
 
-### 2. Lista Duplamente Encadeada (`ListaDuplamenteEncadeada`) — situação das compras
+### 2. Lista Duplamente Encadeada (`DoublyLinkedList`) — situação das compras
 
 O sistema mantém três listas, uma para cada situação do produto:
 
@@ -70,7 +70,7 @@ A mesma lista também serve de retorno das consultas (listagens e buscas por pre
 ### Como as estruturas trabalham juntas
 
 ```
-                 ArvoreAVL<Registro>  (chave = nome normalizado)
+                 AvlTree<Registro>  (chave = nome normalizado)
                          [leite integral]
                         /                \
                [cafe]                       [sabao em po]
@@ -85,7 +85,7 @@ A mesma lista também serve de retorno das consultas (listagens e buscas por pre
           └── comprados: Arroz ⇄ Banana prata ⇄ ...
 ```
 
-A árvore responde **"onde está o produto X?"** e **"quais produtos existem, em ordem?"**. As listas respondem **"o que ainda falta comprar?"** e **"o que já foi comprado?"**. Toda alteração passa pela classe `ListaDeCompras`, que atualiza as duas estruturas na mesma operação, mantendo os dados sempre consistentes.
+A árvore responde **"onde está o produto X?"** e **"quais produtos existem, em ordem?"**. As listas respondem **"o que ainda falta comprar?"** e **"o que já foi comprado?"**. Toda alteração passa pela classe `ShoppingList`, que atualiza as duas estruturas na mesma operação, mantendo os dados sempre consistentes.
 
 ### Complexidade das operações (n = nº de produtos, k = nº de resultados)
 
@@ -122,22 +122,22 @@ A árvore responde **"onde está o produto X?"** e **"quais produtos existem, em
 
 ```
 src/listacompras/
-├── Principal.java                    ponto de entrada
+├── Main.java                         ponto de entrada
 ├── estruturas/
-│   ├── ArvoreAVL.java                árvore AVL com chave String
-│   └── ListaDuplamenteEncadeada.java lista com remoção de nó em O(1)
+│   ├── AvlTree.java                  árvore AVL com chave String
+│   └── DoublyLinkedList.java         lista com remoção de nó em O(1)
 ├── dominio/
-│   ├── ListaDeCompras.java           regras do sistema; integra AVL e listas
-│   ├── Produto.java                  dados e cálculos de cada item
-│   ├── StatusProduto.java            pendente, parcial, comprado
-│   ├── ResumoFinanceiro.java         totais da lista
-│   └── ErroDeValidacao.java
+│   ├── ShoppingList.java             regras do sistema; integra AVL e listas
+│   ├── Product.java                  dados e cálculos de cada item
+│   ├── ProductStatus.java            pendente, parcial, comprado
+│   ├── FinancialSummary.java         totais da lista
+│   └── ValidationException.java
 └── console/
     ├── Menu.java                     interface de texto
-    ├── Entrada.java                  leitura e validação do teclado
-    ├── Formatador.java               moeda e quantidades no padrão brasileiro
-    ├── DadosDeExemplo.java           carga para demonstração
-    └── EntradaEncerrada.java
+    ├── InputReader.java              leitura e validação do teclado
+    ├── Formatter.java                moeda e quantidades no padrão brasileiro
+    ├── SampleData.java               carga para demonstração
+    └── InputClosedException.java
 teste/listacompras/
-└── TestesListaDeCompras.java         60 verificações automáticas
+└── ShoppingListTests.java            60 verificações automáticas
 ```

@@ -5,12 +5,12 @@ import java.math.BigDecimal;
 import java.util.Locale;
 import java.util.Scanner;
 
-public class Entrada {
+public class InputReader {
 
     private final Scanner leitor;
     private final PrintStream saida;
 
-    public Entrada(Scanner leitor, PrintStream saida) {
+    public InputReader(Scanner leitor, PrintStream saida) {
         this.leitor = leitor;
         this.saida = saida;
     }
@@ -20,7 +20,7 @@ public class Entrada {
         saida.flush();
         if (!leitor.hasNextLine()) {
             saida.println();
-            throw new EntradaEncerrada();
+            throw new InputClosedException();
         }
         return leitor.nextLine().trim();
     }

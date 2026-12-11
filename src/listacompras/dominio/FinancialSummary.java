@@ -2,7 +2,7 @@ package listacompras.dominio;
 
 import java.math.BigDecimal;
 
-public record ResumoFinanceiro(
+public record FinancialSummary(
         int quantidadePendentes,
         int quantidadeParciais,
         int quantidadeComprados,

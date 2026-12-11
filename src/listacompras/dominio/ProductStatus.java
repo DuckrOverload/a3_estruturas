@@ -1,13 +1,13 @@
 package listacompras.dominio;
 
-public enum StatusProduto {
+public enum ProductStatus {
     PENDENTE("Pendente"),
     PARCIAL("Parcial"),
     COMPRADO("Comprado");
 
     private final String descricao;
 
-    StatusProduto(String descricao) {
+    ProductStatus(String descricao) {
         this.descricao = descricao;
     }
 

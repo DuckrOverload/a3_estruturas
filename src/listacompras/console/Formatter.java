@@ -6,11 +6,11 @@ import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
 import java.util.Locale;
 
-public final class Formatador {
+public final class Formatter {
 
     private static final Locale BRASIL = Locale.of("pt", "BR");
 
-    private Formatador() {
+    private Formatter() {
     }
 
     public static String moeda(BigDecimal valor) {

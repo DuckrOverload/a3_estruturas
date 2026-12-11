@@ -3,12 +3,12 @@ package listacompras.console;
 import java.io.PrintStream;
 import java.math.BigDecimal;
 import java.util.Locale;
-import listacompras.dominio.ErroDeValidacao;
-import listacompras.dominio.ListaDeCompras;
-import listacompras.dominio.Produto;
-import listacompras.dominio.ResumoFinanceiro;
-import listacompras.dominio.StatusProduto;
-import listacompras.estruturas.ListaDuplamenteEncadeada;
+import listacompras.dominio.ValidationException;
+import listacompras.dominio.ShoppingList;
+import listacompras.dominio.Product;
+import listacompras.dominio.FinancialSummary;
+import listacompras.dominio.ProductStatus;
+import listacompras.estruturas.DoublyLinkedList;
 
 public class Menu {
 
@@ -18,11 +18,11 @@ public class Menu {
     private static final String FORMATO_ADQUIRIDOS = "%-22s %-12s %16s %16s %12s %12s%n";
     private static final String FORMATO_DETALHE = "  %-27s %s%n";
 
-    private final ListaDeCompras lista;
-    private final Entrada entrada;
+    private final ShoppingList lista;
+    private final InputReader entrada;
     private final PrintStream saida;
 
-    public Menu(ListaDeCompras lista, Entrada entrada, PrintStream saida) {
+    public Menu(ShoppingList lista, InputReader entrada, PrintStream saida) {
         this.lista = lista;
         this.entrada = entrada;
         this.saida = saida;
@@ -37,9 +37,9 @@ public class Menu {
                 int opcao = entrada.lerInteiro("Escolha uma opção: ");
                 saida.println();
                 continuar = processar(opcao);
-            } catch (ErroDeValidacao e) {
+            } catch (ValidationException e) {
                 saida.println("Erro: " + e.getMessage());
-            } catch (EntradaEncerrada e) {
+            } catch (InputClosedException e) {
                 continuar = false;
             }
         }
@@ -68,16 +68,16 @@ public class Menu {
     }
 
     private void exibirCabecalho() {
-        saida.println(Formatador.repetir('=', LARGURA));
+        saida.println(Formatter.repetir('=', LARGURA));
         saida.println("  SISTEMA DE LISTA DE COMPRAS DE SUPERMERCADO");
-        saida.println(Formatador.repetir('=', LARGURA));
+        saida.println(Formatter.repetir('=', LARGURA));
     }
 
     private void exibirOpcoes() {
         saida.println();
-        saida.println(Formatador.repetir('-', LARGURA));
+        saida.println(Formatter.repetir('-', LARGURA));
         saida.printf("  Produtos na lista: %d%n", lista.getQuantidadeDeProdutos());
-        saida.println(Formatador.repetir('-', LARGURA));
+        saida.println(Formatter.repetir('-', LARGURA));
         saida.println("   1 - Cadastrar produto");
         saida.println("   2 - Listar todos os produtos (ordem alfabética)");
         saida.println("   3 - Consultar produto pelo nome");
@@ -90,7 +90,7 @@ public class Menu {
         saida.println("  10 - Resumo de valores estimados e gastos");
         saida.println("  11 - Carregar dados de exemplo");
         saida.println("   0 - Sair");
-        saida.println(Formatador.repetir('-', LARGURA));
+        saida.println(Formatter.repetir('-', LARGURA));
     }
 
     private void cadastrarProduto() {
@@ -104,7 +104,7 @@ public class Menu {
         String unidade = entrada.lerTextoOpcional("Unidade de medida (un, kg, L, pct...) [un]: ");
         BigDecimal quantidade = entrada.lerDecimal("Quantidade desejada: ");
         BigDecimal preco = entrada.lerDecimal("Preço estimado por unidade (R$): ");
-        Produto produto = lista.cadastrar(nome, categoria, unidade, quantidade, preco);
+        Product produto = lista.cadastrar(nome, categoria, unidade, quantidade, preco);
         saida.println();
         saida.println("Produto cadastrado com sucesso.");
         exibirDetalhes(produto);
@@ -112,20 +112,20 @@ public class Menu {
 
     private void listarTodos() {
         exibirTitulo("Todos os produtos (ordem alfabética)");
-        ListaDuplamenteEncadeada<Produto> produtos = lista.listarTodos();
+        DoublyLinkedList<Product> produtos = lista.listarTodos();
         if (produtos.estaVazia()) {
             saida.println("A lista de compras está vazia.");
             return;
         }
         exibirTabelaGeral(produtos);
-        ResumoFinanceiro resumo = lista.gerarResumo();
+        FinancialSummary resumo = lista.gerarResumo();
         saida.printf(FORMATO_GERAL, "TOTAL", "", "", "",
-                Formatador.moeda(resumo.valorEstimadoTotal()), Formatador.moeda(resumo.valorGasto()), "");
+                Formatter.moeda(resumo.valorEstimadoTotal()), Formatter.moeda(resumo.valorGasto()), "");
     }
 
     private void consultarProduto() {
         exibirTitulo("Consulta de produto");
-        Produto produto = selecionarProduto();
+        Product produto = selecionarProduto();
         if (produto != null) {
             exibirDetalhes(produto);
         }
@@ -134,7 +134,7 @@ public class Menu {
     private void localizarProdutos() {
         exibirTitulo("Localizar produtos pelo início do nome");
         String inicio = entrada.lerTextoObrigatorio("Início do nome: ");
-        ListaDuplamenteEncadeada<Produto> encontrados = lista.localizarPorInicioDoNome(inicio);
+        DoublyLinkedList<Product> encontrados = lista.localizarPorInicioDoNome(inicio);
         if (encontrados.estaVazia()) {
             saida.printf("Nenhum produto começa com \"%s\".%n", inicio);
             return;
@@ -145,11 +145,11 @@ public class Menu {
 
     private void registrarCompra() {
         exibirTitulo("Registro de compra");
-        Produto produto = selecionarProduto();
+        Product produto = selecionarProduto();
         if (produto == null) {
             return;
         }
-        if (produto.getStatus() == StatusProduto.COMPRADO) {
+        if (produto.getStatus() == ProductStatus.COMPRADO) {
             saida.printf("O produto \"%s\" já foi totalmente comprado.%n", produto.getNome());
             return;
         }
@@ -159,10 +159,10 @@ public class Menu {
         BigDecimal quantidade = null;
         if (!compraTotal) {
             quantidade = entrada.lerDecimal("Quantidade comprada (restante: "
-                    + Formatador.quantidade(produto.getQuantidadeRestante(), produto.getUnidade()) + "): ");
+                    + Formatter.quantidade(produto.getQuantidadeRestante(), produto.getUnidade()) + "): ");
         }
         BigDecimal preco = entrada.lerDecimalOpcional("Preço unitário pago [Enter = "
-                + Formatador.moeda(produto.getPrecoEstimadoUnitario()) + "]: ");
+                + Formatter.moeda(produto.getPrecoEstimadoUnitario()) + "]: ");
         if (preco == null) {
             preco = produto.getPrecoEstimadoUnitario();
         }
@@ -191,7 +191,7 @@ public class Menu {
 
     private void alterarProduto() {
         exibirTitulo("Alteração de produto");
-        Produto produto = selecionarProduto();
+        Product produto = selecionarProduto();
         if (produto == null) {
             return;
         }
@@ -202,9 +202,9 @@ public class Menu {
         String categoria = entrada.lerTextoOpcional("Categoria [" + produto.getCategoria() + "]: ");
         String unidade = entrada.lerTextoOpcional("Unidade [" + produto.getUnidade() + "]: ");
         BigDecimal quantidade = entrada.lerDecimalOpcional("Quantidade desejada ["
-                + Formatador.quantidade(produto.getQuantidadeDesejada()) + "]: ");
+                + Formatter.quantidade(produto.getQuantidadeDesejada()) + "]: ");
         BigDecimal preco = entrada.lerDecimalOpcional("Preço estimado por unidade ["
-                + Formatador.moeda(produto.getPrecoEstimadoUnitario()) + "]: ");
+                + Formatter.moeda(produto.getPrecoEstimadoUnitario()) + "]: ");
         lista.alterar(produto.getNome(), nome, categoria, unidade, quantidade, preco);
         saida.println();
         saida.println("Produto atualizado com sucesso.");
@@ -213,7 +213,7 @@ public class Menu {
 
     private void removerProduto() {
         exibirTitulo("Remoção de produto");
-        Produto produto = selecionarProduto();
+        Product produto = selecionarProduto();
         if (produto == null) {
             return;
         }
@@ -221,7 +221,7 @@ public class Menu {
         saida.println();
         if (produto.getValorGasto().signum() > 0) {
             saida.printf("Atenção: o valor já gasto com este produto (%s) deixará de ser contabilizado.%n",
-                    Formatador.moeda(produto.getValorGasto()));
+                    Formatter.moeda(produto.getValorGasto()));
         }
         if (entrada.confirmar("Confirma a remoção de \"" + produto.getNome() + "\"?")) {
             lista.remover(produto.getNome());
@@ -233,76 +233,76 @@ public class Menu {
 
     private void listarPendentes() {
         exibirTitulo("Produtos pendentes");
-        ListaDuplamenteEncadeada<Produto> produtos = lista.listarPendentes();
+        DoublyLinkedList<Product> produtos = lista.listarPendentes();
         if (produtos.estaVazia()) {
             saida.println("Não há produtos pendentes.");
             return;
         }
         saida.printf(FORMATO_PENDENTES, "Produto", "Categoria", "Falta comprar", "Preço est.", "Est. pendente", "Situação");
-        saida.println(Formatador.repetir('-', LARGURA));
-        for (Produto produto : produtos) {
+        saida.println(Formatter.repetir('-', LARGURA));
+        for (Product produto : produtos) {
             saida.printf(FORMATO_PENDENTES,
-                    Formatador.limitar(produto.getNome(), 22),
-                    Formatador.limitar(produto.getCategoria(), 12),
-                    Formatador.quantidade(produto.getQuantidadeRestante(), produto.getUnidade()),
-                    Formatador.moeda(produto.getPrecoEstimadoUnitario()),
-                    Formatador.moeda(produto.getValorEstimadoPendente()),
+                    Formatter.limitar(produto.getNome(), 22),
+                    Formatter.limitar(produto.getCategoria(), 12),
+                    Formatter.quantidade(produto.getQuantidadeRestante(), produto.getUnidade()),
+                    Formatter.moeda(produto.getPrecoEstimadoUnitario()),
+                    Formatter.moeda(produto.getValorEstimadoPendente()),
                     produto.getStatus().getDescricao());
         }
-        saida.println(Formatador.repetir('-', LARGURA));
-        ResumoFinanceiro resumo = lista.gerarResumo();
-        saida.printf(FORMATO_PENDENTES, "TOTAL", "", "", "", Formatador.moeda(resumo.valorEstimadoPendente()), "");
+        saida.println(Formatter.repetir('-', LARGURA));
+        FinancialSummary resumo = lista.gerarResumo();
+        saida.printf(FORMATO_PENDENTES, "TOTAL", "", "", "", Formatter.moeda(resumo.valorEstimadoPendente()), "");
     }
 
     private void listarAdquiridos() {
         exibirTitulo("Produtos adquiridos");
-        ListaDuplamenteEncadeada<Produto> produtos = lista.listarAdquiridos();
+        DoublyLinkedList<Product> produtos = lista.listarAdquiridos();
         if (produtos.estaVazia()) {
             saida.println("Nenhum produto foi adquirido ainda.");
             return;
         }
         saida.printf(FORMATO_ADQUIRIDOS, "Produto", "Categoria", "Comprado", "Est. comprado", "Gasto", "Diferença");
-        saida.println(Formatador.repetir('-', LARGURA));
-        for (Produto produto : produtos) {
-            String quantidade = Formatador.quantidade(produto.getQuantidadeComprada()) + "/"
-                    + Formatador.quantidade(produto.getQuantidadeDesejada(), produto.getUnidade());
+        saida.println(Formatter.repetir('-', LARGURA));
+        for (Product produto : produtos) {
+            String quantidade = Formatter.quantidade(produto.getQuantidadeComprada()) + "/"
+                    + Formatter.quantidade(produto.getQuantidadeDesejada(), produto.getUnidade());
             saida.printf(FORMATO_ADQUIRIDOS,
-                    Formatador.limitar(produto.getNome(), 22),
-                    Formatador.limitar(produto.getCategoria(), 12),
+                    Formatter.limitar(produto.getNome(), 22),
+                    Formatter.limitar(produto.getCategoria(), 12),
                     quantidade,
-                    Formatador.moeda(produto.getValorEstimadoDoComprado()),
-                    Formatador.moeda(produto.getValorGasto()),
-                    Formatador.moeda(produto.getDiferencaEntreEstimadoEGasto()));
+                    Formatter.moeda(produto.getValorEstimadoDoComprado()),
+                    Formatter.moeda(produto.getValorGasto()),
+                    Formatter.moeda(produto.getDiferencaEntreEstimadoEGasto()));
         }
-        saida.println(Formatador.repetir('-', LARGURA));
-        ResumoFinanceiro resumo = lista.gerarResumo();
+        saida.println(Formatter.repetir('-', LARGURA));
+        FinancialSummary resumo = lista.gerarResumo();
         saida.printf(FORMATO_ADQUIRIDOS, "TOTAL", "", "",
-                Formatador.moeda(resumo.valorEstimadoDoComprado()),
-                Formatador.moeda(resumo.valorGasto()),
-                Formatador.moeda(resumo.diferencaEntreEstimadoEGasto()));
+                Formatter.moeda(resumo.valorEstimadoDoComprado()),
+                Formatter.moeda(resumo.valorGasto()),
+                Formatter.moeda(resumo.diferencaEntreEstimadoEGasto()));
         saida.println();
         saida.println("Diferença positiva indica economia; negativa indica gasto acima do estimado.");
     }
 
     private void exibirResumo() {
         exibirTitulo("Resumo de valores");
-        ResumoFinanceiro resumo = lista.gerarResumo();
+        FinancialSummary resumo = lista.gerarResumo();
         saida.printf(FORMATO_DETALHE, "Produtos cadastrados:", resumo.quantidadeTotal());
         saida.printf(FORMATO_DETALHE, "  Pendentes:", resumo.quantidadePendentes());
         saida.printf(FORMATO_DETALHE, "  Comprados parcialmente:", resumo.quantidadeParciais());
         saida.printf(FORMATO_DETALHE, "  Comprados totalmente:", resumo.quantidadeComprados());
         saida.println();
-        saida.printf(FORMATO_DETALHE, "Valor estimado da lista:", Formatador.moeda(resumo.valorEstimadoTotal()));
-        saida.printf(FORMATO_DETALHE, "Estimado do já comprado:", Formatador.moeda(resumo.valorEstimadoDoComprado()));
-        saida.printf(FORMATO_DETALHE, "Valor efetivamente gasto:", Formatador.moeda(resumo.valorGasto()));
-        saida.printf(FORMATO_DETALHE, "Estimado ainda pendente:", Formatador.moeda(resumo.valorEstimadoPendente()));
-        saida.printf(FORMATO_DETALHE, "Previsão de gasto final:", Formatador.moeda(resumo.previsaoDeGastoFinal()));
+        saida.printf(FORMATO_DETALHE, "Valor estimado da lista:", Formatter.moeda(resumo.valorEstimadoTotal()));
+        saida.printf(FORMATO_DETALHE, "Estimado do já comprado:", Formatter.moeda(resumo.valorEstimadoDoComprado()));
+        saida.printf(FORMATO_DETALHE, "Valor efetivamente gasto:", Formatter.moeda(resumo.valorGasto()));
+        saida.printf(FORMATO_DETALHE, "Estimado ainda pendente:", Formatter.moeda(resumo.valorEstimadoPendente()));
+        saida.printf(FORMATO_DETALHE, "Previsão de gasto final:", Formatter.moeda(resumo.previsaoDeGastoFinal()));
         saida.println();
         BigDecimal diferenca = resumo.diferencaEntreEstimadoEGasto();
         if (diferenca.signum() > 0) {
-            saida.printf("  Economia em relação ao estimado: %s%n", Formatador.moeda(diferenca));
+            saida.printf("  Economia em relação ao estimado: %s%n", Formatter.moeda(diferenca));
         } else if (diferenca.signum() < 0) {
-            saida.printf("  Gasto acima do estimado: %s%n", Formatador.moeda(diferenca.negate()));
+            saida.printf("  Gasto acima do estimado: %s%n", Formatter.moeda(diferenca.negate()));
         } else {
             saida.println("  Gasto igual ao estimado até o momento.");
         }
@@ -310,7 +310,7 @@ public class Menu {
 
     private void carregarDadosDeExemplo() {
         exibirTitulo("Dados de exemplo");
-        int cadastrados = DadosDeExemplo.carregar(lista);
+        int cadastrados = SampleData.carregar(lista);
         if (cadastrados == 0) {
             saida.println("Os produtos de exemplo já estão na lista.");
         } else {
@@ -318,57 +318,57 @@ public class Menu {
         }
     }
 
-    private Produto selecionarProduto() {
+    private Product selecionarProduto() {
         String nome = entrada.lerTextoObrigatorio("Nome do produto: ");
-        Produto produto = lista.buscar(nome);
+        Product produto = lista.buscar(nome);
         if (produto != null) {
             return produto;
         }
-        ListaDuplamenteEncadeada<Produto> sugestoes = lista.localizarPorInicioDoNome(nome);
+        DoublyLinkedList<Product> sugestoes = lista.localizarPorInicioDoNome(nome);
         if (sugestoes.estaVazia()) {
             saida.printf("Produto \"%s\" não encontrado.%n", nome);
             return null;
         }
         if (sugestoes.getTamanho() == 1) {
-            Produto sugestao = sugestoes.getPrimeiro();
+            Product sugestao = sugestoes.getPrimeiro();
             return entrada.confirmar("Você quis dizer \"" + sugestao.getNome() + "\"?") ? sugestao : null;
         }
         saida.printf("Produto \"%s\" não encontrado. Produtos que começam com esse nome:%n", nome);
-        for (Produto sugestao : sugestoes) {
+        for (Product sugestao : sugestoes) {
             saida.println("  - " + sugestao.getNome());
         }
         saida.println("Repita a operação informando o nome completo.");
         return null;
     }
 
-    private void exibirTabelaGeral(ListaDuplamenteEncadeada<Produto> produtos) {
+    private void exibirTabelaGeral(DoublyLinkedList<Product> produtos) {
         saida.printf(FORMATO_GERAL, "Produto", "Categoria", "Comprado/Total", "Preço est.", "Est. total", "Gasto", "Situação");
-        saida.println(Formatador.repetir('-', LARGURA));
-        for (Produto produto : produtos) {
-            String quantidade = Formatador.quantidade(produto.getQuantidadeComprada()) + "/"
-                    + Formatador.quantidade(produto.getQuantidadeDesejada(), produto.getUnidade());
+        saida.println(Formatter.repetir('-', LARGURA));
+        for (Product produto : produtos) {
+            String quantidade = Formatter.quantidade(produto.getQuantidadeComprada()) + "/"
+                    + Formatter.quantidade(produto.getQuantidadeDesejada(), produto.getUnidade());
             saida.printf(FORMATO_GERAL,
-                    Formatador.limitar(produto.getNome(), 22),
-                    Formatador.limitar(produto.getCategoria(), 12),
+                    Formatter.limitar(produto.getNome(), 22),
+                    Formatter.limitar(produto.getCategoria(), 12),
                     quantidade,
-                    Formatador.moeda(produto.getPrecoEstimadoUnitario()),
-                    Formatador.moeda(produto.getValorEstimadoTotal()),
-                    Formatador.moeda(produto.getValorGasto()),
+                    Formatter.moeda(produto.getPrecoEstimadoUnitario()),
+                    Formatter.moeda(produto.getValorEstimadoTotal()),
+                    Formatter.moeda(produto.getValorGasto()),
                     produto.getStatus().getDescricao());
         }
-        saida.println(Formatador.repetir('-', LARGURA));
+        saida.println(Formatter.repetir('-', LARGURA));
     }
 
-    private void exibirDetalhes(Produto produto) {
+    private void exibirDetalhes(Product produto) {
         saida.printf(FORMATO_DETALHE, "Produto:", produto.getNome());
         saida.printf(FORMATO_DETALHE, "Categoria:", produto.getCategoria());
-        saida.printf(FORMATO_DETALHE, "Quantidade desejada:", Formatador.quantidade(produto.getQuantidadeDesejada(), produto.getUnidade()));
-        saida.printf(FORMATO_DETALHE, "Quantidade comprada:", Formatador.quantidade(produto.getQuantidadeComprada(), produto.getUnidade()));
-        saida.printf(FORMATO_DETALHE, "Quantidade restante:", Formatador.quantidade(produto.getQuantidadeRestante(), produto.getUnidade()));
-        saida.printf(FORMATO_DETALHE, "Preço estimado unitário:", Formatador.moeda(produto.getPrecoEstimadoUnitario()));
-        saida.printf(FORMATO_DETALHE, "Valor estimado total:", Formatador.moeda(produto.getValorEstimadoTotal()));
-        saida.printf(FORMATO_DETALHE, "Valor estimado pendente:", Formatador.moeda(produto.getValorEstimadoPendente()));
-        saida.printf(FORMATO_DETALHE, "Valor gasto:", Formatador.moeda(produto.getValorGasto()));
+        saida.printf(FORMATO_DETALHE, "Quantidade desejada:", Formatter.quantidade(produto.getQuantidadeDesejada(), produto.getUnidade()));
+        saida.printf(FORMATO_DETALHE, "Quantidade comprada:", Formatter.quantidade(produto.getQuantidadeComprada(), produto.getUnidade()));
+        saida.printf(FORMATO_DETALHE, "Quantidade restante:", Formatter.quantidade(produto.getQuantidadeRestante(), produto.getUnidade()));
+        saida.printf(FORMATO_DETALHE, "Preço estimado unitário:", Formatter.moeda(produto.getPrecoEstimadoUnitario()));
+        saida.printf(FORMATO_DETALHE, "Valor estimado total:", Formatter.moeda(produto.getValorEstimadoTotal()));
+        saida.printf(FORMATO_DETALHE, "Valor estimado pendente:", Formatter.moeda(produto.getValorEstimadoPendente()));
+        saida.printf(FORMATO_DETALHE, "Valor gasto:", Formatter.moeda(produto.getValorGasto()));
         saida.printf(FORMATO_DETALHE, "Situação:", produto.getStatus().getDescricao());
     }
 

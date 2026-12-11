@@ -1,15 +1,15 @@
 package listacompras;
 
 import java.math.BigDecimal;
-import listacompras.dominio.ErroDeValidacao;
-import listacompras.dominio.ListaDeCompras;
-import listacompras.dominio.Produto;
-import listacompras.dominio.ResumoFinanceiro;
-import listacompras.dominio.StatusProduto;
-import listacompras.estruturas.ArvoreAVL;
-import listacompras.estruturas.ListaDuplamenteEncadeada;
+import listacompras.dominio.ValidationException;
+import listacompras.dominio.ShoppingList;
+import listacompras.dominio.Product;
+import listacompras.dominio.FinancialSummary;
+import listacompras.dominio.ProductStatus;
+import listacompras.estruturas.AvlTree;
+import listacompras.estruturas.DoublyLinkedList;
 
-public class TestesListaDeCompras {
+public class ShoppingListTests {
 
     private static int aprovados;
     private static int reprovados;
@@ -34,7 +34,7 @@ public class TestesListaDeCompras {
     }
 
     private static void testarArvoreBalanceadaComInsercoesOrdenadas() {
-        ArvoreAVL<Integer> arvore = new ArvoreAVL<>();
+        AvlTree<Integer> arvore = new AvlTree<>();
         for (int i = 0; i < 1023; i++) {
             arvore.inserir(String.format("%05d", i), i);
         }
@@ -46,7 +46,7 @@ public class TestesListaDeCompras {
     }
 
     private static void testarArvoreRemocaoEOrdem() {
-        ArvoreAVL<String> arvore = new ArvoreAVL<>();
+        AvlTree<String> arvore = new AvlTree<>();
         for (int i = 0; i < 200; i++) {
             arvore.inserir(String.format("%03d", (i * 37) % 200), "v" + i);
         }
@@ -55,7 +55,7 @@ public class TestesListaDeCompras {
         }
         verificar(arvore.getTamanho() == 100, "árvore mantém tamanho correto após remoções");
         verificar(arvore.getAltura() <= 9, "árvore permanece balanceada após remoções");
-        ListaDuplamenteEncadeada<String> chaves = new ListaDuplamenteEncadeada<>();
+        DoublyLinkedList<String> chaves = new DoublyLinkedList<>();
         for (int i = 0; i < 200; i++) {
             String chave = String.format("%03d", i);
             if (arvore.contem(chave)) {
@@ -68,14 +68,14 @@ public class TestesListaDeCompras {
     }
 
     private static void testarArvoreBuscaPorPrefixo() {
-        ArvoreAVL<String> arvore = new ArvoreAVL<>();
+        AvlTree<String> arvore = new AvlTree<>();
         arvore.inserir("leite integral", "Leite integral");
         arvore.inserir("arroz", "Arroz");
         arvore.inserir("leite condensado", "Leite condensado");
         arvore.inserir("lentilha", "Lentilha");
         arvore.inserir("leitelho", "Leitelho");
         arvore.inserir("macarrao", "Macarrão");
-        ListaDuplamenteEncadeada<String> resultado = new ListaDuplamenteEncadeada<>();
+        DoublyLinkedList<String> resultado = new DoublyLinkedList<>();
         arvore.percorrerPorPrefixo("leite", resultado::inserirNoFim);
         verificar(resultado.getTamanho() == 3, "busca por prefixo encontra 3 itens");
         verificar(resultado.getPrimeiro().equals("Leite condensado") && resultado.getUltimo().equals("Leitelho"),
@@ -83,10 +83,10 @@ public class TestesListaDeCompras {
     }
 
     private static void testarListaDuplamenteEncadeada() {
-        ListaDuplamenteEncadeada<String> lista = new ListaDuplamenteEncadeada<>();
-        ListaDuplamenteEncadeada.No<String> a = lista.inserirNoFim("A");
-        ListaDuplamenteEncadeada.No<String> b = lista.inserirNoFim("B");
-        ListaDuplamenteEncadeada.No<String> c = lista.inserirNoFim("C");
+        DoublyLinkedList<String> lista = new DoublyLinkedList<>();
+        DoublyLinkedList.No<String> a = lista.inserirNoFim("A");
+        DoublyLinkedList.No<String> b = lista.inserirNoFim("B");
+        DoublyLinkedList.No<String> c = lista.inserirNoFim("C");
         lista.remover(b);
         verificar(lista.getTamanho() == 2 && lista.getPrimeiro().equals("A") && lista.getUltimo().equals("C"),
                 "lista remove nó do meio");
@@ -103,8 +103,8 @@ public class TestesListaDeCompras {
     }
 
     private static void testarCadastroEDuplicidade() {
-        ListaDeCompras lista = new ListaDeCompras();
-        Produto produto = lista.cadastrar("  Feijão   Carioca ", null, null, dec("2"), dec("8.49"));
+        ShoppingList lista = new ShoppingList();
+        Product produto = lista.cadastrar("  Feijão   Carioca ", null, null, dec("2"), dec("8.49"));
         verificar(produto.getNome().equals("Feijão Carioca"), "nome é normalizado nos espaços");
         verificar(produto.getCategoria().equals("Geral") && produto.getUnidade().equals("un"), "categoria e unidade padrão");
         verificar(lista.buscar("feijao carioca") == produto, "busca ignora acentos e maiúsculas");
@@ -122,23 +122,23 @@ public class TestesListaDeCompras {
     }
 
     private static void testarCompraParcialETotal() {
-        ListaDeCompras lista = new ListaDeCompras();
+        ShoppingList lista = new ShoppingList();
         lista.cadastrar("Leite", "Laticínios", "L", dec("12"), dec("5.29"));
-        Produto leite = lista.registrarCompra("leite", dec("5"), dec("5.49"));
-        verificar(leite.getStatus() == StatusProduto.PARCIAL, "compra parcial deixa status parcial");
+        Product leite = lista.registrarCompra("leite", dec("5"), dec("5.49"));
+        verificar(leite.getStatus() == ProductStatus.PARCIAL, "compra parcial deixa status parcial");
         verificar(leite.getQuantidadeRestante().compareTo(dec("7")) == 0, "restante após compra parcial");
         verificar(leite.getValorGasto().compareTo(dec("27.45")) == 0, "valor gasto da compra parcial");
         verificar(contem(lista.listarPendentes(), leite) && contem(lista.listarAdquiridos(), leite),
                 "produto parcial aparece em pendentes e adquiridos");
         lista.registrarCompraTotal("Leite", dec("5.00"));
-        verificar(leite.getStatus() == StatusProduto.COMPRADO, "compra total conclui o produto");
+        verificar(leite.getStatus() == ProductStatus.COMPRADO, "compra total conclui o produto");
         verificar(leite.getValorGasto().compareTo(dec("62.45")) == 0, "valor gasto acumula compras");
         verificar(!contem(lista.listarPendentes(), leite) && contem(lista.listarAdquiridos(), leite),
                 "produto comprado sai dos pendentes");
     }
 
     private static void testarValidacoesDeCompra() {
-        ListaDeCompras lista = new ListaDeCompras();
+        ShoppingList lista = new ShoppingList();
         lista.cadastrar("Banana", "Hortifrúti", "kg", dec("1.5"), dec("6.90"));
         verificar(lancaErro(() -> lista.registrarCompra("Banana", dec("2"), dec("6.90"))),
                 "compra rejeita quantidade maior que a restante");
@@ -148,7 +148,7 @@ public class TestesListaDeCompras {
                 "compra rejeita preço negativo");
         verificar(lancaErro(() -> lista.registrarCompra("Uva", dec("1"), dec("2"))),
                 "compra rejeita produto inexistente");
-        Produto banana = lista.buscar("banana");
+        Product banana = lista.buscar("banana");
         verificar(banana.getQuantidadeComprada().signum() == 0 && banana.getValorGasto().signum() == 0,
                 "compras inválidas não alteram o produto");
         lista.registrarCompraTotal("Banana", dec("6.50"));
@@ -158,13 +158,13 @@ public class TestesListaDeCompras {
     }
 
     private static void testarAlteracaoDeProduto() {
-        ListaDeCompras lista = new ListaDeCompras();
+        ShoppingList lista = new ShoppingList();
         lista.cadastrar("Cafe", "Mercearia", "pct", dec("2"), dec("18.50"));
         lista.cadastrar("Açúcar", "Mercearia", "kg", dec("1"), dec("4.99"));
         lista.registrarCompra("Cafe", dec("2"), dec("18.50"));
-        Produto cafe = lista.alterar("cafe", "Café torrado", null, null, dec("3"), null);
+        Product cafe = lista.alterar("cafe", "Café torrado", null, null, dec("3"), null);
         verificar(lista.buscar("cafe") == null && lista.buscar("café torrado") == cafe, "renomear atualiza a árvore");
-        verificar(cafe.getStatus() == StatusProduto.PARCIAL, "aumentar quantidade volta o status para parcial");
+        verificar(cafe.getStatus() == ProductStatus.PARCIAL, "aumentar quantidade volta o status para parcial");
         verificar(contem(lista.listarPendentes(), cafe), "produto alterado volta para os pendentes");
         verificar(lancaErro(() -> lista.alterar("Café torrado", null, null, null, dec("1"), null)),
                 "alteração rejeita quantidade menor que a comprada");
@@ -178,7 +178,7 @@ public class TestesListaDeCompras {
     }
 
     private static void testarRemocaoDeProduto() {
-        ListaDeCompras lista = new ListaDeCompras();
+        ShoppingList lista = new ShoppingList();
         lista.cadastrar("Tomate", null, "kg", dec("1"), dec("8.99"));
         lista.cadastrar("Detergente", null, null, dec("4"), dec("2.79"));
         lista.registrarCompra("Detergente", dec("4"), dec("2.59"));
@@ -190,13 +190,13 @@ public class TestesListaDeCompras {
     }
 
     private static void testarResumoFinanceiro() {
-        ListaDeCompras lista = new ListaDeCompras();
+        ShoppingList lista = new ShoppingList();
         lista.cadastrar("Arroz", null, null, dec("2"), dec("24.90"));
         lista.cadastrar("Feijão", null, null, dec("3"), dec("8.49"));
         lista.cadastrar("Café", null, null, dec("2"), dec("18.50"));
         lista.registrarCompra("Arroz", dec("2"), dec("22.90"));
         lista.registrarCompra("Café", dec("1"), dec("19.00"));
-        ResumoFinanceiro resumo = lista.gerarResumo();
+        FinancialSummary resumo = lista.gerarResumo();
         verificar(resumo.quantidadeTotal() == 3, "resumo conta todos os produtos");
         verificar(resumo.quantidadePendentes() == 1 && resumo.quantidadeParciais() == 1 && resumo.quantidadeComprados() == 1,
                 "resumo conta produtos por situação");
@@ -209,19 +209,19 @@ public class TestesListaDeCompras {
     }
 
     private static void testarLocalizacaoPorInicioDoNome() {
-        ListaDeCompras lista = new ListaDeCompras();
+        ShoppingList lista = new ShoppingList();
         lista.cadastrar("Leite integral", null, null, dec("1"), dec("5"));
         lista.cadastrar("Leite condensado", null, null, dec("1"), dec("7"));
         lista.cadastrar("Limão", null, null, dec("1"), dec("3"));
-        ListaDuplamenteEncadeada<Produto> encontrados = lista.localizarPorInicioDoNome("LEI");
+        DoublyLinkedList<Product> encontrados = lista.localizarPorInicioDoNome("LEI");
         verificar(encontrados.getTamanho() == 2, "localização por início do nome encontra 2 produtos");
         verificar(encontrados.getPrimeiro().getNome().equals("Leite condensado"), "localização retorna em ordem alfabética");
         verificar(lista.localizarPorInicioDoNome("limao").getTamanho() == 1, "localização ignora acentos");
         verificar(lista.localizarPorInicioDoNome("x").estaVazia(), "localização sem resultados");
     }
 
-    private static boolean contem(ListaDuplamenteEncadeada<Produto> produtos, Produto procurado) {
-        for (Produto produto : produtos) {
+    private static boolean contem(DoublyLinkedList<Product> produtos, Product procurado) {
+        for (Product produto : produtos) {
             if (produto == procurado) {
                 return true;
             }
@@ -233,7 +233,7 @@ public class TestesListaDeCompras {
         try {
             acao.run();
             return false;
-        } catch (ErroDeValidacao e) {
+        } catch (ValidationException e) {
             return true;
         }
     }

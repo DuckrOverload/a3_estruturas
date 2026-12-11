@@ -1,15 +1,15 @@
 package listacompras.console;
 
 import java.math.BigDecimal;
-import listacompras.dominio.ErroDeValidacao;
-import listacompras.dominio.ListaDeCompras;
+import listacompras.dominio.ValidationException;
+import listacompras.dominio.ShoppingList;
 
-public final class DadosDeExemplo {
+public final class SampleData {
 
-    private DadosDeExemplo() {
+    private SampleData() {
     }
 
-    public static int carregar(ListaDeCompras lista) {
+    public static int carregar(ShoppingList lista) {
         int cadastrados = 0;
         cadastrados += cadastrar(lista, "Arroz", "Mercearia", "pct", "2", "24.90", "2", "22.90");
         cadastrados += cadastrar(lista, "Feijão carioca", "Mercearia", "pct", "3", "8.49", null, null);
@@ -24,11 +24,11 @@ public final class DadosDeExemplo {
         return cadastrados;
     }
 
-    private static int cadastrar(ListaDeCompras lista, String nome, String categoria, String unidade,
+    private static int cadastrar(ShoppingList lista, String nome, String categoria, String unidade,
                                  String quantidade, String preco, String quantidadeComprada, String precoPago) {
         try {
             lista.cadastrar(nome, categoria, unidade, new BigDecimal(quantidade), new BigDecimal(preco));
-        } catch (ErroDeValidacao e) {
+        } catch (ValidationException e) {
             return 0;
         }
         if (quantidadeComprada != null) {

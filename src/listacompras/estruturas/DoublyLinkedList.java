@@ -3,15 +3,15 @@ package listacompras.estruturas;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 
-public class ListaDuplamenteEncadeada<T> implements Iterable<T> {
+public class DoublyLinkedList<T> implements Iterable<T> {
 
     public static final class No<T> {
         private final T valor;
         private No<T> anterior;
         private No<T> proximo;
-        private ListaDuplamenteEncadeada<T> lista;
+        private DoublyLinkedList<T> lista;
 
-        private No(T valor, ListaDuplamenteEncadeada<T> lista) {
+        private No(T valor, DoublyLinkedList<T> lista) {
             this.valor = valor;
             this.lista = lista;
         }

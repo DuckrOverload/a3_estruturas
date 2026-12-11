@@ -2,7 +2,7 @@ package listacompras.estruturas;
 
 import java.util.function.Consumer;
 
-public class ArvoreAVL<V> {
+public class AvlTree<V> {
 
     private static final class No<V> {
         private String chave;

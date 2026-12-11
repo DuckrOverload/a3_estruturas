@@ -3,7 +3,7 @@ package listacompras.dominio;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-public class Produto {
+public class Product {
 
     private static final int CASAS_DECIMAIS_MOEDA = 2;
     private static final int CASAS_DECIMAIS_QUANTIDADE = 3;
@@ -16,7 +16,7 @@ public class Produto {
     private BigDecimal quantidadeComprada = BigDecimal.ZERO;
     private BigDecimal valorGasto = BigDecimal.ZERO.setScale(CASAS_DECIMAIS_MOEDA);
 
-    Produto(String nome, String categoria, String unidade, BigDecimal quantidadeDesejada, BigDecimal precoEstimadoUnitario) {
+    Product(String nome, String categoria, String unidade, BigDecimal quantidadeDesejada, BigDecimal precoEstimadoUnitario) {
         validarQuantidadeDesejada(quantidadeDesejada);
         validarPreco(precoEstimadoUnitario, "estimado");
         this.nome = nome;
@@ -74,26 +74,26 @@ public class Produto {
         return getValorEstimadoDoComprado().subtract(valorGasto);
     }
 
-    public StatusProduto getStatus() {
+    public ProductStatus getStatus() {
         if (quantidadeComprada.signum() == 0) {
-            return StatusProduto.PENDENTE;
+            return ProductStatus.PENDENTE;
         }
         if (quantidadeComprada.compareTo(quantidadeDesejada) >= 0) {
-            return StatusProduto.COMPRADO;
+            return ProductStatus.COMPRADO;
         }
-        return StatusProduto.PARCIAL;
+        return ProductStatus.PARCIAL;
     }
 
     void registrarCompra(BigDecimal quantidade, BigDecimal precoUnitarioPago) {
-        if (getStatus() == StatusProduto.COMPRADO) {
-            throw new ErroDeValidacao("O produto \"" + nome + "\" já foi totalmente comprado.");
+        if (getStatus() == ProductStatus.COMPRADO) {
+            throw new ValidationException("O produto \"" + nome + "\" já foi totalmente comprado.");
         }
         if (quantidade == null || quantidade.signum() <= 0) {
-            throw new ErroDeValidacao("A quantidade comprada deve ser maior que zero.");
+            throw new ValidationException("A quantidade comprada deve ser maior que zero.");
         }
         validarCasasDecimais(quantidade, CASAS_DECIMAIS_QUANTIDADE, "A quantidade");
         if (quantidade.compareTo(getQuantidadeRestante()) > 0) {
-            throw new ErroDeValidacao("A quantidade comprada (" + quantidade.stripTrailingZeros().toPlainString()
+            throw new ValidationException("A quantidade comprada (" + quantidade.stripTrailingZeros().toPlainString()
                     + ") excede a quantidade restante (" + getQuantidadeRestante().stripTrailingZeros().toPlainString() + ").");
         }
         validarPreco(precoUnitarioPago, "pago");
@@ -104,7 +104,7 @@ public class Produto {
     void alterar(String novoNome, String novaCategoria, String novaUnidade, BigDecimal novaQuantidadeDesejada, BigDecimal novoPrecoEstimado) {
         validarQuantidadeDesejada(novaQuantidadeDesejada);
         if (novaQuantidadeDesejada.compareTo(quantidadeComprada) < 0) {
-            throw new ErroDeValidacao("A quantidade desejada não pode ser menor que a quantidade já comprada ("
+            throw new ValidationException("A quantidade desejada não pode ser menor que a quantidade já comprada ("
                     + quantidadeComprada.stripTrailingZeros().toPlainString() + ").");
         }
         validarPreco(novoPrecoEstimado, "estimado");
@@ -117,21 +117,21 @@ public class Produto {
 
     private static void validarQuantidadeDesejada(BigDecimal quantidade) {
         if (quantidade == null || quantidade.signum() <= 0) {
-            throw new ErroDeValidacao("A quantidade desejada deve ser maior que zero.");
+            throw new ValidationException("A quantidade desejada deve ser maior que zero.");
         }
         validarCasasDecimais(quantidade, CASAS_DECIMAIS_QUANTIDADE, "A quantidade");
     }
 
     private static void validarPreco(BigDecimal preco, String tipo) {
         if (preco == null || preco.signum() < 0) {
-            throw new ErroDeValidacao("O preço " + tipo + " não pode ser negativo.");
+            throw new ValidationException("O preço " + tipo + " não pode ser negativo.");
         }
         validarCasasDecimais(preco, CASAS_DECIMAIS_MOEDA, "O preço " + tipo);
     }
 
     private static void validarCasasDecimais(BigDecimal valor, int maximo, String descricao) {
         if (valor.stripTrailingZeros().scale() > maximo) {
-            throw new ErroDeValidacao(descricao + " aceita no máximo " + maximo + " casas decimais.");
+            throw new ValidationException(descricao + " aceita no máximo " + maximo + " casas decimais.");
         }
     }
 
