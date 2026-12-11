@@ -1,4 +1,4 @@
-package listacompras.dominio;
+package shoppinglist.domain;
 
 public class ValidationException extends RuntimeException {
 

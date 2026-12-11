@@ -1,4 +1,4 @@
-package listacompras.dominio;
+package shoppinglist.domain;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;

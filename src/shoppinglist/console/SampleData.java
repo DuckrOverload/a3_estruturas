@@ -1,8 +1,8 @@
-package listacompras.console;
+package shoppinglist.console;
 
 import java.math.BigDecimal;
-import listacompras.dominio.ValidationException;
-import listacompras.dominio.ShoppingList;
+import shoppinglist.domain.ValidationException;
+import shoppinglist.domain.ShoppingList;
 
 public final class SampleData {
 

@@ -1,13 +1,13 @@
-package listacompras;
+package shoppinglist;
 
 import java.math.BigDecimal;
-import listacompras.dominio.ValidationException;
-import listacompras.dominio.ShoppingList;
-import listacompras.dominio.Product;
-import listacompras.dominio.FinancialSummary;
-import listacompras.dominio.ProductStatus;
-import listacompras.estruturas.AvlTree;
-import listacompras.estruturas.DoublyLinkedList;
+import shoppinglist.domain.ValidationException;
+import shoppinglist.domain.ShoppingList;
+import shoppinglist.domain.Product;
+import shoppinglist.domain.FinancialSummary;
+import shoppinglist.domain.ProductStatus;
+import shoppinglist.structures.AvlTree;
+import shoppinglist.structures.DoublyLinkedList;
 
 public class ShoppingListTests {
 

@@ -1,4 +1,4 @@
-package listacompras.console;
+package shoppinglist.console;
 
 public class InputClosedException extends RuntimeException {
 

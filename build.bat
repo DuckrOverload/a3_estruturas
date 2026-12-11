@@ -1,7 +1,7 @@
 @echo off
 cd /d "%~dp0"
-if exist out\principal rmdir /s /q out\principal
-mkdir out\principal
+if exist out\main rmdir /s /q out\main
+mkdir out\main
 dir /s /b src\*.java > out\fontes.txt
-javac -encoding UTF-8 -d out\principal @out\fontes.txt
-echo Compilacao concluida em out\principal
+javac -encoding UTF-8 -d out\main @out\fontes.txt
+echo Compilacao concluida em out\main

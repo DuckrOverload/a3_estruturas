@@ -1,10 +1,10 @@
-package listacompras;
+package shoppinglist;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
-import listacompras.console.InputReader;
-import listacompras.console.Menu;
-import listacompras.dominio.ShoppingList;
+import shoppinglist.console.InputReader;
+import shoppinglist.console.Menu;
+import shoppinglist.domain.ShoppingList;
 
 public class Main {
 

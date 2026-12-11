@@ -33,7 +33,7 @@ Na apresentação, a opção **11 – Carregar dados de exemplo** preenche a lis
 
 ## Estruturas de dados escolhidas
 
-Todas as estruturas foram implementadas pela equipe no pacote `listacompras.estruturas`. Não usamos vetores, matrizes nem coleções prontas do Java (`ArrayList`, `HashMap`, `TreeMap`...).
+Todas as estruturas foram implementadas pela equipe no pacote `shoppinglist.structures`. Não usamos vetores, matrizes nem coleções prontas do Java (`ArrayList`, `HashMap`, `TreeMap`...).
 
 ### 1. Árvore AVL (`AvlTree`) — índice principal dos produtos
 
@@ -121,12 +121,12 @@ A árvore responde **"onde está o produto X?"** e **"quais produtos existem, em
 ## Organização do código
 
 ```
-src/listacompras/
+src/shoppinglist/
 ├── Main.java                         ponto de entrada
-├── estruturas/
+├── structures/
 │   ├── AvlTree.java                  árvore AVL com chave String
 │   └── DoublyLinkedList.java         lista com remoção de nó em O(1)
-├── dominio/
+├── domain/
 │   ├── ShoppingList.java             regras do sistema; integra AVL e listas
 │   ├── Product.java                  dados e cálculos de cada item
 │   ├── ProductStatus.java            pendente, parcial, comprado
@@ -138,6 +138,6 @@ src/listacompras/
     ├── Formatter.java                moeda e quantidades no padrão brasileiro
     ├── SampleData.java               carga para demonstração
     └── InputClosedException.java
-teste/listacompras/
+test/shoppinglist/
 └── ShoppingListTests.java            60 verificações automáticas
 ```

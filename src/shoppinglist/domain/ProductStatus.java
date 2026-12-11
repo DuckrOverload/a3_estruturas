@@ -1,4 +1,4 @@
-package listacompras.dominio;
+package shoppinglist.domain;
 
 public enum ProductStatus {
     PENDENTE("Pendente"),

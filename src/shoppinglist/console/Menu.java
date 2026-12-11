@@ -1,14 +1,14 @@
-package listacompras.console;
+package shoppinglist.console;
 
 import java.io.PrintStream;
 import java.math.BigDecimal;
 import java.util.Locale;
-import listacompras.dominio.ValidationException;
-import listacompras.dominio.ShoppingList;
-import listacompras.dominio.Product;
-import listacompras.dominio.FinancialSummary;
-import listacompras.dominio.ProductStatus;
-import listacompras.estruturas.DoublyLinkedList;
+import shoppinglist.domain.ValidationException;
+import shoppinglist.domain.ShoppingList;
+import shoppinglist.domain.Product;
+import shoppinglist.domain.FinancialSummary;
+import shoppinglist.domain.ProductStatus;
+import shoppinglist.structures.DoublyLinkedList;
 
 public class Menu {
 

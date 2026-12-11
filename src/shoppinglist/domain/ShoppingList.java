@@ -1,10 +1,10 @@
-package listacompras.dominio;
+package shoppinglist.domain;
 
 import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.util.Locale;
-import listacompras.estruturas.AvlTree;
-import listacompras.estruturas.DoublyLinkedList;
+import shoppinglist.structures.AvlTree;
+import shoppinglist.structures.DoublyLinkedList;
 
 public class ShoppingList {
 

@@ -1,4 +1,4 @@
-package listacompras.console;
+package shoppinglist.console;
 
 import java.math.BigDecimal;
 import java.text.DecimalFormat;

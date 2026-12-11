@@ -1,4 +1,4 @@
-package listacompras.estruturas;
+package shoppinglist.structures;
 
 import java.util.function.Consumer;
 
